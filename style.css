@@ -1,0 +1,269 @@
+/* =========================================================
+   KIDS IN BUSINESS TEST PALETTE
+   ========================================================= */
+:root {
+  --primary: #c62828;   /* TFK Red */
+  --secondary: #0d47a1; /* Deep Blue */
+  --accent: #ffca28;    /* Gold/Yellow */
+  --soft: #fff8e1;      /* Soft Yellow BG */
+  --black: #212121;
+  --correct: #2e7d32;
+  --wrong: #b71c1c;
+  --white: #ffffff;
+}
+
+/* =========================================================
+   GLOBAL PAGE STYLING
+   ========================================================= */
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Comic Sans MS", "Comic Neue", sans-serif;
+  background: var(--soft);
+  color: var(--black);
+}
+
+#app {
+  max-width: 900px;
+  margin: 30px auto;
+  padding: 20px;
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.header {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  padding: 20px;
+  text-align: center;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.header-img {
+  width: 120px;
+  height: auto;
+  object-fit: contain;
+  background: white;
+  padding: 4px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  border: 2px solid var(--accent);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+@media (min-width: 768px) {
+  .header-content {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  
+  .header h1 {
+    font-size: 36px;
+    flex-grow: 1;
+    padding: 0 20px;
+  }
+}
+
+/* =========================================================
+   TABS
+   ========================================================= */
+.tabs {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tab {
+  background: var(--accent);
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 2px solid #fff;
+  font-size: 16px;
+  cursor: default;
+  color: var(--black);
+  font-weight: bold;
+}
+
+/* =========================================================
+   CARD
+   ========================================================= */
+.card {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 30px 25px 35px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+  border-top: 6px solid var(--primary);
+}
+
+.card h2 {
+  margin-top: 0;
+  text-align: center;
+  color: var(--primary);
+}
+
+/* =========================================================
+   PROGRESS BAR
+   ========================================================= */
+.progress-container {
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.progress-text {
+  margin-bottom: 6px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--secondary);
+}
+
+.progress-bar {
+  width: 0%;
+  height: 12px;
+  background: linear-gradient(to right, var(--accent), var(--primary));
+  border-radius: 10px;
+  transition: width 0.3s;
+}
+
+/* =========================================================
+   ELEMENTS
+   ========================================================= */
+.prompt {
+  font-size: 20px;
+  margin-bottom: 15px;
+  line-height: 1.5;
+}
+
+.read-btn {
+  margin: 12px 0 16px 0;
+  background: #fff;
+  border: 2px solid var(--secondary);
+  color: var(--secondary);
+  border-radius: 18px;
+  padding: 8px 18px;
+  font-size: 16px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.read-btn:hover {
+  background: #e3f2fd;
+}
+
+.highlight-word {
+  background-color: var(--accent);
+  border-radius: 4px;
+}
+
+.multi-note {
+  font-style: italic;
+  margin-bottom: 10px;
+  color: var(--primary);
+}
+
+/* =========================================================
+   CHOICES
+   ========================================================= */
+.choice {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px 14px;
+  font-size: 18px;
+  border-radius: 12px;
+  border: 2px solid #ddd;
+  background: #fafafa;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s, border-color 0.2s;
+}
+
+.choice:hover {
+  background: #fffDE7; /* Light yellow hover */
+  border-color: var(--accent);
+}
+
+.choice.selected {
+  outline: 3px solid var(--secondary);
+  background: #e3f2fd;
+  border-color: var(--secondary);
+}
+
+.choice.correct {
+  background: var(--correct) !important;
+  border-color: var(--correct) !important;
+  color: white !important;
+}
+
+.choice.wrong {
+  background: var(--wrong) !important;
+  border-color: var(--wrong) !important;
+  color: white !important;
+}
+
+/* =========================================================
+   ACTION BUTTONS
+   ========================================================= */
+.submit,
+.next,
+.start-btn {
+  border: none;
+  border-radius: 25px;
+  padding: 12px 30px;
+  font-size: 19px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 25px;
+  width: 100%;
+  max-width: 220px;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+}
+
+.start-btn,
+.submit {
+  background: var(--primary);
+  color: #fff;
+}
+
+.submit:hover, .start-btn:hover {
+  background: #b71c1c;
+}
+
+.next {
+  background: var(--secondary);
+  color: #fff;
+}
+
+.next:hover {
+  background: #002171;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: 2px solid var(--secondary);
+  box-sizing: border-box; 
+  margin-bottom: 15px;
+}

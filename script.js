@@ -1,12 +1,10 @@
 /*************************************************
-  SHORTCUTS
+  SHORTCUTS & HELPERS
 *************************************************/
 const $ = sel => document.querySelector(sel);
 const app = document.getElementById("app");
 
-/*************************************************
-  BETTER SHUFFLE (Fisher-Yates Algorithm)
-*************************************************/
+// Fisher-Yates Shuffle
 function shuffle(array) {
   let currentIndex = array.length, randomIndex;
   while (currentIndex != 0) {
@@ -18,58 +16,121 @@ function shuffle(array) {
   return array;
 }
 
+// Wrap words in spans for highlighting
+function wrapWords(text, idPrefix) {
+  if (!text) return "";
+  // We add spaces around <br> tags so they don't get stuck to words
+  const spaced = text.replace(/<br>/g, " <br> ");
+  
+  return spaced.split(' ').map((word, i) => {
+    if (word.trim() === "" || word === "<br>") return word;
+    return `<span id="${idPrefix}-${i}">${word}</span>`;
+  }).join(' ');
+}
+
 /*************************************************
-  READ ALOUD (WORD-BY-WORD)
+  READ ALOUD (Edge-Friendly + Highlighting)
 *************************************************/
-function readAloudWithHighlight(questionEl, choiceButtons) {
+function getBestVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  // 1. Best: Google US or Microsoft Natural (Edge)
+  let best = voices.find(v => 
+    (v.lang === "en-US" && v.name.includes("Google")) || 
+    (v.name.includes("Microsoft") && v.name.includes("Natural") && v.name.includes("United States"))
+  );
+  // 2. Fallback: Any US English
+  if (!best) best = voices.find(v => v.lang === "en-US");
+  // 3. Fallback: Any English
+  if (!best) best = voices.find(v => v.lang.startsWith("en"));
+  return best;
+}
+
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = getBestVoice;
+}
+
+// Global to keep audio alive in Chrome
+window.activeUtterance = null;
+
+function readAloudWithHighlight() {
   window.speechSynthesis.cancel();
+  
+  // Clean highlights before starting
+  document.querySelectorAll('.highlight-word').forEach(el => el.classList.remove('highlight-word'));
 
   const parts = [];
-  parts.push({
-    el: questionEl,
-    text: questionEl.innerText,
-    originalHTML: questionEl.innerHTML 
-  });
+  
+  // 1. Prepare Question Text (Say "blank" for underscores)
+  const qEl = document.getElementById("questionText");
+  const qTextRaw = qEl.innerText; 
+  const qTextAudio = qTextRaw.replace(/_+/g, "blank");
+  
+  parts.push({ text: qTextAudio, prefix: 'prompt' });
 
-  choiceButtons.forEach((btn, i) => {
+  // 2. Prepare Choices (in Visual Order)
+  const choiceBtns = document.querySelectorAll(".choice");
+  choiceBtns.forEach((btn, index) => {
     const span = btn.querySelector(".choice-text");
+    const rawText = span ? span.innerText : btn.innerText;
+    const cleanText = rawText.replace(/_+/g, "blank");
+
     parts.push({
-      el: span,
-      text: `Choice ${String.fromCharCode(65 + i)}. ${span.innerText}`,
-      originalHTML: span.innerHTML
+      text: `Choice ${String.fromCharCode(65 + index)}. ${cleanText}`,
+      prefix: `choice-${index}`
     });
   });
 
-  let index = 0;
+  let partIndex = 0;
+  const selectedVoice = getBestVoice();
 
   function speakNext() {
-    if (index >= parts.length) return;
-    const part = parts[index];
-    const utterance = new SpeechSynthesisUtterance(part.text);
-    utterance.rate = 0.9; 
-    
-    utterance.onboundary = (event) => {
-      if (event.name === 'word') {
-        const charIndex = event.charIndex;
-        let nextSpace = part.text.indexOf(' ', charIndex + 1);
-        if (nextSpace === -1) nextSpace = part.text.length;
-        
-        const before = part.text.substring(0, charIndex).replace(/\n/g, "<br>");
-        const word = part.text.substring(charIndex, nextSpace);
-        const after = part.text.substring(nextSpace).replace(/\n/g, "<br>");
+    if (partIndex >= parts.length) {
+      document.querySelectorAll('.highlight-word').forEach(el => el.classList.remove('highlight-word'));
+      window.activeUtterance = null; 
+      return;
+    }
 
-        part.el.innerHTML = `${before}<span class="highlight-word">${word}</span>${after}`;
+    const part = parts[partIndex];
+    window.activeUtterance = new SpeechSynthesisUtterance(part.text);
+    
+    if (selectedVoice) window.activeUtterance.voice = selectedVoice;
+    window.activeUtterance.lang = "en-US";
+    window.activeUtterance.rate = 0.9;
+
+    window.activeUtterance.onboundary = (event) => {
+      if (event.name === 'word') {
+        const textUpToHere = part.text.substring(0, event.charIndex);
+        // Count words to find the matching Span ID
+        let wordIndex = textUpToHere.trim().split(/\s+/).length;
+        
+        // Adjust index logic for array (0-based)
+        if (event.charIndex === 0) wordIndex = 0;
+        else if (textUpToHere.endsWith(" ")) wordIndex -= 0;
+        else wordIndex -= 1;
+
+        // Skip "Choice X" prefix
+        if (part.prefix.startsWith('choice')) {
+          wordIndex = wordIndex - 2; 
+        }
+
+        document.querySelectorAll('.highlight-word').forEach(el => el.classList.remove('highlight-word'));
+
+        if (wordIndex >= 0) {
+          const targetId = `${part.prefix}-${wordIndex}`;
+          const targetSpan = document.getElementById(targetId);
+          if (targetSpan) targetSpan.classList.add('highlight-word');
+        }
       }
     };
 
-    utterance.onend = () => {
-      part.el.innerHTML = part.originalHTML;
-      index++;
+    window.activeUtterance.onend = () => {
+      partIndex++;
       speakNext();
     };
 
-    window.speechSynthesis.speak(utterance);
+    window.speechSynthesis.speak(window.activeUtterance);
   }
+
   speakNext();
 }
 
@@ -83,7 +144,7 @@ let selected = new Set();
 let usedCodes = JSON.parse(localStorage.getItem("usedCodes_kids") || "[]");
 
 /*************************************************
-  TEST CODES (UPDATED FOR KIDS IN BUSINESS)
+  TEST CODES
 *************************************************/
 const studentCodes = ["kids101", "kids102", "kids103", "business101"];
 const teacherCode = "9377";
@@ -164,7 +225,6 @@ function renderCodeScreen() {
   START TEST
 *************************************************/
 function startTest() {
-  // Use shuffle to randomize order for every student
   sections = [
     { title: "Vocabulary", data: shuffle([...VOCAB_BANK]), i: 0, correct: 0 },
     { title: "Comprehension", data: shuffle([...COMP_BANK]), i: 0, correct: 0 },
@@ -192,14 +252,14 @@ function getCorrectIndexes(q) {
 
 function isMulti(q) {
   const correct = getCorrectIndexes(q);
-  // Also check text for specific instruction
   return correct.length > 1 || (q.q && q.q.toLowerCase().includes("choose two"));
 }
 
 /*************************************************
-  RENDER QUESTION
+  RENDER QUESTION (Fully Integrated)
 *************************************************/
 function renderQuestion() {
+  // 1. Reset selection state
   selected.clear();
 
   const section = sections[sectionIndex];
@@ -209,6 +269,11 @@ function renderQuestion() {
   const percent = Math.round((num / total) * 100);
   const correct = getCorrectIndexes(q);
   const multi = isMulti(q);
+
+  // 2. Prepare Question Text (Preserve newlines, wrap words)
+  // Convert \n to <br> first, so wrapWords handles the visual spacing
+  const safeQ = q.q.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+  const wrappedQ = wrapWords(safeQ, 'prompt');
 
   app.innerHTML = `
     <div class="card">
@@ -220,7 +285,7 @@ function renderQuestion() {
       </div>
 
       <p class="prompt" id="questionText">
-        ${q.q.replace(/\n/g, "<br>")}
+        ${wrappedQ}
       </p>
 
       <button class="read-btn" id="readBtn">
@@ -236,22 +301,22 @@ function renderQuestion() {
     </div>
   `;
 
-  $("#readBtn").onclick = () => {
-    const qEl = document.getElementById("questionText");
-    const choiceBtns = Array.from(document.querySelectorAll(".choice"));
-    readAloudWithHighlight(qEl, choiceBtns);
-  };
+  $("#readBtn").onclick = () => readAloudWithHighlight();
 
-  // SHUFFLE CHOICES
+  // 3. SHUFFLE CHOICES & RENDER
   let choiceIndices = q.choices.map((_, i) => i);
   choiceIndices = shuffle(choiceIndices);
 
-  choiceIndices.forEach((originalIndex) => {
+  choiceIndices.forEach((originalIndex, visualIndex) => {
     const choiceText = q.choices[originalIndex];
-    
     const btn = document.createElement("button");
     btn.className = "choice";
-    btn.innerHTML = `<span class="choice-text">${choiceText}</span>`;
+    
+    // VISUAL INDEX for IDs (choice-0, choice-1...) matching top-to-bottom order
+    const wrappedChoice = wrapWords(choiceText, `choice-${visualIndex}`);
+    btn.innerHTML = `<span class="choice-text">${wrappedChoice}</span>`;
+    
+    // ORIGINAL INDEX for Data (Checking against answer key)
     btn.dataset.index = originalIndex;
 
     btn.onclick = () => {
@@ -259,11 +324,8 @@ function renderQuestion() {
       
       if (multi) {
         btn.classList.toggle("selected");
-        if (selected.has(originalIndex)) {
-          selected.delete(originalIndex);
-        } else {
-          selected.add(originalIndex);
-        }
+        if (selected.has(originalIndex)) selected.delete(originalIndex);
+        else selected.add(originalIndex);
       } else {
         selected.clear();
         document.querySelectorAll(".choice").forEach(b => b.classList.remove("selected"));
